@@ -193,6 +193,26 @@ test('editing starts with the saved values and updates the article', async () =>
   expect(api.articles()).toEqual([{ id: 1, ...VALID, status: 'publish' }])
 })
 
+test('a published article is updated without unpublishing it', async () => {
+  const api = fakeApi([makeArticle(1)])
+  const user = renderApp('/posts/1/edit')
+  expect(await screen.findByText('Published', { selector: 'form span' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Publish' })).toBeVisible()
+
+  await fillForm(user)
+  await user.type(screen.getByLabelText('Title'), '{Enter}')
+  expect(await screen.findByText('Article updated')).toBeVisible()
+  expect(api.articles()).toEqual([{ id: 1, ...VALID, status: 'publish' }])
+})
+
+test('a published article can be switched to draft', async () => {
+  const api = fakeApi([makeArticle(1)])
+  const user = renderApp('/posts/1/edit')
+  await user.click(await screen.findByRole('button', { name: 'Draft' }))
+  expect(await screen.findByText('Article switched to draft')).toBeVisible()
+  expect(api.articles()[0].status).toBe('draft')
+})
+
 test('leaving with unsaved changes needs confirmation', async () => {
   const api = fakeApi([makeArticle(1)])
   const user = renderApp('/posts/1/edit')

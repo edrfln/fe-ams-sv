@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { useToast } from '../../components/toast'
 import { UnsavedChangesGuard } from '../../components/UnsavedChangesGuard'
 import { useSaveArticle } from './queries'
+import { StatusBadge } from './StatusBadge'
 import {
   countCharacters,
   FIELDS,
@@ -28,6 +29,11 @@ const CATEGORY_SUGGESTIONS = ['Technology', 'Business', 'Education', 'Health', '
 
 const inputStyles = 'mt-1 block w-full rounded-lg border bg-white px-3 py-2 placeholder:text-neutral-500'
 
+function savedMessage(status: Status, wasPublished: boolean) {
+  if (status === 'publish') return wasPublished ? 'Article updated' : 'Article published'
+  return wasPublished ? 'Article switched to draft' : 'Draft saved'
+}
+
 export function ArticleForm({ heading, article }: { heading: string; article?: Article }) {
   const navigate = useNavigate()
   const showToast = useToast()
@@ -43,6 +49,7 @@ export function ArticleForm({ heading, article }: { heading: string; article?: A
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState('')
 
+  const published = article?.status === 'publish'
   const changed = FIELDS.some((field) => values[field] !== initial[field])
   const hasChanges = useCallback(() => changed && !savedRef.current, [changed])
 
@@ -66,7 +73,10 @@ export function ArticleForm({ heading, article }: { heading: string; article?: A
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const submitter = event.nativeEvent.submitter as HTMLButtonElement | null
-    const status: Status = submitter?.value === 'publish' ? 'publish' : 'draft'
+    saveAs(submitter?.value === 'publish' ? 'publish' : 'draft')
+  }
+
+  function saveAs(status: Status) {
     setFormError('')
 
     const invalid = validate(values)
@@ -77,7 +87,7 @@ export function ArticleForm({ heading, article }: { heading: string; article?: A
     save.mutate(input, {
       onSuccess: () => {
         savedRef.current = true
-        showToast(status === 'publish' ? 'Article published' : 'Draft saved')
+        showToast(savedMessage(status, published))
         navigate(`/posts?tab=${status}`)
       },
       onError: (error) => {
@@ -91,11 +101,20 @@ export function ArticleForm({ heading, article }: { heading: string; article?: A
     <form ref={formRef} onSubmit={submit} noValidate>
       <UnsavedChangesGuard hasChanges={hasChanges} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{heading}</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">{heading}</h1>
+          {article && <StatusBadge status={article.status} />}
+        </div>
         <div className="flex gap-2">
-          <Button type="submit" value="draft" disabled={save.isPending}>
-            Draft
-          </Button>
+          {published ? (
+            <Button onClick={() => saveAs('draft')} disabled={save.isPending}>
+              Draft
+            </Button>
+          ) : (
+            <Button type="submit" value="draft" disabled={save.isPending}>
+              Draft
+            </Button>
+          )}
           <Button type="submit" value="publish" variant="primary" disabled={save.isPending}>
             Publish
           </Button>
