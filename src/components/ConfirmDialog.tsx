@@ -1,19 +1,20 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Button } from './Button'
 
 interface Props {
   title: string
   children: ReactNode
   confirmLabel: string
+  cancelLabel?: string
   pending: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
-export function ConfirmDialog({ title, children, confirmLabel, pending, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Cancel', pending, onConfirm, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
     return () => dialog?.close()
@@ -35,7 +36,7 @@ export function ConfirmDialog({ title, children, confirmLabel, pending, onConfir
       <div className="mt-2 text-sm wrap-anywhere text-neutral-600">{children}</div>
       <div className="mt-6 flex justify-end gap-2">
         <Button onClick={onCancel} disabled={pending}>
-          Cancel
+          {cancelLabel}
         </Button>
         <Button variant="danger" onClick={onConfirm} disabled={pending}>
           {confirmLabel}

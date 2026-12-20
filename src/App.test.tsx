@@ -193,6 +193,40 @@ test('editing starts with the saved values and updates the article', async () =>
   expect(api.articles()).toEqual([{ id: 1, ...VALID, status: 'publish' }])
 })
 
+test('leaving with unsaved changes needs confirmation', async () => {
+  const api = fakeApi([makeArticle(1)])
+  const user = renderApp('/posts/1/edit')
+  await user.type(await screen.findByLabelText('Title'), ' changed')
+  const leave = () => user.click(screen.getByRole('link', { name: 'All Posts' }))
+
+  await leave()
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Keep editing' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByLabelText<HTMLInputElement>('Title').value).toMatch(/ changed$/)
+
+  await leave()
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard changes' }))
+  expect(await screen.findByRole('heading', { name: 'All Posts' })).toBeVisible()
+  expect(api.articles()).toEqual([makeArticle(1)])
+})
+
+test('leaving without changes does not ask', async () => {
+  fakeApi([makeArticle(1)])
+  const user = renderApp('/posts/1/edit')
+  await screen.findByLabelText('Title')
+  await user.click(screen.getByRole('link', { name: 'All Posts' }))
+  expect(await screen.findByRole('heading', { name: 'All Posts' })).toBeVisible()
+})
+
+test('closing the tab warns only when there are unsaved changes', async () => {
+  fakeApi()
+  const user = renderApp('/posts/new')
+  const close = () => fireEvent(window, new Event('beforeunload', { cancelable: true }))
+  expect(close()).toBe(true)
+  await user.type(screen.getByLabelText('Title'), 'x')
+  expect(close()).toBe(false)
+})
+
 test('editing a missing article shows the not found page', async () => {
   fakeApi()
   renderApp('/posts/99/edit')

@@ -1,9 +1,10 @@
-import { useRef, useState, type FocusEvent, type SubmitEvent } from 'react'
+import { useCallback, useRef, useState, type FocusEvent, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 import type { Article, ArticleInput, Status } from '../../api/articles'
 import { ApiError, errorMessage } from '../../api/client'
 import { Button } from '../../components/Button'
 import { useToast } from '../../components/toast'
+import { UnsavedChangesGuard } from '../../components/UnsavedChangesGuard'
 import { useSaveArticle } from './queries'
 import {
   countCharacters,
@@ -32,13 +33,18 @@ export function ArticleForm({ heading, article }: { heading: string; article?: A
   const showToast = useToast()
   const save = useSaveArticle(article?.id)
   const formRef = useRef<HTMLFormElement>(null)
-  const [values, setValues] = useState<Record<ArticleField, string>>({
+  const savedRef = useRef(false)
+  const [initial] = useState<Record<ArticleField, string>>({
     title: article?.title ?? '',
     content: article?.content ?? '',
     category: article?.category ?? '',
   })
+  const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState('')
+
+  const changed = FIELDS.some((field) => values[field] !== initial[field])
+  const hasChanges = useCallback(() => changed && !savedRef.current, [changed])
 
   function showErrors(next: FieldErrors) {
     setErrors(next)
@@ -70,6 +76,7 @@ export function ArticleForm({ heading, article }: { heading: string; article?: A
     const input: ArticleInput = { ...values, status }
     save.mutate(input, {
       onSuccess: () => {
+        savedRef.current = true
         showToast(status === 'publish' ? 'Article published' : 'Draft saved')
         navigate(`/posts?tab=${status}`)
       },
@@ -82,6 +89,7 @@ export function ArticleForm({ heading, article }: { heading: string; article?: A
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate>
+      <UnsavedChangesGuard hasChanges={hasChanges} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{heading}</h1>
         <div className="flex gap-2">
