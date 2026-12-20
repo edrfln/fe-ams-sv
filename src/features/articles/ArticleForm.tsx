@@ -1,0 +1,116 @@
+import { useRef, useState, type SubmitEvent } from 'react'
+import { useNavigate } from 'react-router'
+import type { Article, ArticleInput, Status } from '../../api/articles'
+import { ApiError, errorMessage } from '../../api/client'
+import { Button } from '../../components/Button'
+import { useToast } from '../../components/toast'
+import { useSaveArticle } from './queries'
+import { countCharacters, FIELDS, LIMITS, validate, type ArticleField, type FieldErrors } from './validation'
+
+const LABELS: Record<ArticleField, string> = { title: 'Title', content: 'Content', category: 'Category' }
+
+const inputStyles = 'mt-1 block w-full rounded-lg border bg-white px-3 py-2'
+
+export function ArticleForm({ heading, article }: { heading: string; article?: Article }) {
+  const navigate = useNavigate()
+  const showToast = useToast()
+  const save = useSaveArticle(article?.id)
+  const formRef = useRef<HTMLFormElement>(null)
+  const [values, setValues] = useState<Record<ArticleField, string>>({
+    title: article?.title ?? '',
+    content: article?.content ?? '',
+    category: article?.category ?? '',
+  })
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [formError, setFormError] = useState('')
+
+  function showErrors(next: FieldErrors) {
+    setErrors(next)
+    const firstInvalid = FIELDS.find((field) => next[field])
+    if (firstInvalid) formRef.current?.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)?.focus()
+  }
+
+  function change(field: ArticleField, value: string) {
+    setValues((current) => ({ ...current, [field]: value }))
+    setErrors((current) => ({ ...current, [field]: undefined }))
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const submitter = event.nativeEvent.submitter as HTMLButtonElement | null
+    const status: Status = submitter?.value === 'publish' ? 'publish' : 'draft'
+    setFormError('')
+
+    const invalid = validate(values)
+    showErrors(invalid)
+    if (Object.keys(invalid).length > 0) return
+
+    const input: ArticleInput = { ...values, status }
+    save.mutate(input, {
+      onSuccess: () => {
+        showToast(status === 'publish' ? 'Article published' : 'Draft saved')
+        navigate(`/posts?tab=${status}`)
+      },
+      onError: (error) => {
+        if (error instanceof ApiError && error.code === 'validation_failed') showErrors(error.fields)
+        setFormError(errorMessage(error))
+      },
+    })
+  }
+
+  return (
+    <form ref={formRef} onSubmit={submit} noValidate>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{heading}</h1>
+        <div className="flex gap-2">
+          <Button type="submit" value="draft" disabled={save.isPending}>
+            Draft
+          </Button>
+          <Button type="submit" value="publish" variant="primary" disabled={save.isPending}>
+            Publish
+          </Button>
+        </div>
+      </div>
+      {formError && (
+        <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {formError}
+        </p>
+      )}
+      <div className="space-y-5">
+        {FIELDS.map((field) => {
+          const { min, max } = LIMITS[field]
+          const error = errors[field]
+          const length = countCharacters(values[field])
+          const inputProps = {
+            id: field,
+            name: field,
+            value: values[field],
+            'aria-invalid': Boolean(error),
+            'aria-describedby': `${field}-hint`,
+            className: `${inputStyles} ${error ? 'border-red-700' : 'border-neutral-300'}`,
+          }
+          return (
+            <div key={field}>
+              <label htmlFor={field} className="text-sm font-medium">
+                {LABELS[field]}
+              </label>
+              {field === 'content' ? (
+                <textarea {...inputProps} rows={14} onChange={(event) => change(field, event.target.value)} />
+              ) : (
+                <input {...inputProps} type="text" autoComplete="off" onChange={(event) => change(field, event.target.value)} />
+              )}
+              <div className="mt-1 flex justify-between gap-4 text-sm text-neutral-600">
+                <p id={`${field}-hint`} className={error ? 'text-red-700' : undefined}>
+                  {error ?? `At least ${min} characters`}
+                </p>
+                <p className={`shrink-0 tabular-nums ${length > max ? 'text-red-700' : ''}`}>
+                  {length.toLocaleString('en')} / {max.toLocaleString('en')}
+                </p>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </form>
+  )
+}
