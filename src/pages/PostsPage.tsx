@@ -47,7 +47,14 @@ export function PostsPage() {
   }
 
   function renderList() {
-    if (!data) return error ? <ErrorMessage error={error} onRetry={refetch} /> : <Loading key={tab.value} />
+    if (!data && error) return <ErrorMessage error={error} onRetry={refetch} />
+    if (!data || (data.total > 0 && data.articles.length === 0)) {
+      return (
+        <div className="px-4">
+          <Loading key={tab.value} />
+        </div>
+      )
+    }
     if (data.total === 0) {
       return (
         <div className="flex flex-col items-center gap-4 py-12">
@@ -60,7 +67,6 @@ export function PostsPage() {
         </div>
       )
     }
-    if (data.articles.length === 0) return <Loading />
     return (
       <>
         <ArticleTable
@@ -71,7 +77,9 @@ export function PostsPage() {
           onRestore={(article) => move(article, 'draft', 'Restored to drafts')}
           onDelete={setDeleting}
         />
-        <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={setPage} />
+        <div className="px-4 pb-4">
+          <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={setPage} />
+        </div>
       </>
     )
   }
@@ -86,7 +94,7 @@ export function PostsPage() {
         </Link>
       </div>
       <StatusTabs current={tab.value} />
-      {renderList()}
+      <div className="rounded-b-lg border border-neutral-200 sm:rounded-tr-lg">{renderList()}</div>
       {deleting && (
         <ConfirmDialog
           title="Delete this article permanently?"
