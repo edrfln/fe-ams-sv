@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { fakeApi, makeArticle } from './test/fakeApi'
 import { renderApp } from './test/renderApp'
@@ -99,6 +99,56 @@ test('an invalid form shows errors and is not sent', async () => {
   expect(api.fetchMock).not.toHaveBeenCalled()
 })
 
+test.each([
+  ['Title', 'Too short', 'Please enter at least 20 characters'],
+  ['Content', 'Too short', 'Please enter at least 200 characters'],
+  ['Category', 'ab', 'Please enter at least 3 characters'],
+])('%s is checked when the cursor leaves it', async (label, value, message) => {
+  fakeApi()
+  const user = renderApp('/posts/new')
+  const input = screen.getByLabelText(label)
+  await user.type(input, value)
+  expect(input).toBeValid()
+
+  await user.tab()
+  expect(input).toBeInvalid()
+  expect(input).toHaveAccessibleDescription(message)
+
+  await user.type(input, 'x')
+  expect(input).toBeValid()
+})
+
+test('every field has a placeholder and category has suggestions', () => {
+  fakeApi()
+  renderApp('/posts/new')
+  for (const label of ['Title', 'Content', 'Category']) {
+    expect(screen.getByLabelText(label)).toHaveAttribute('placeholder')
+    expect(screen.getByLabelText(label)).toHaveValue('')
+  }
+  const options = screen.getByLabelText<HTMLInputElement>('Category').list?.options
+  expect(Array.from(options ?? [], ({ value }) => value)).toContain('Technology')
+})
+
+test('leaving a field does not mark the others', async () => {
+  fakeApi()
+  const user = renderApp('/posts/new')
+  await user.click(screen.getByLabelText('Title'))
+  await user.tab()
+  expect(screen.getByLabelText('Title')).toHaveAccessibleDescription('This field is required')
+  expect(screen.getByLabelText('Content')).toBeValid()
+  expect(screen.getByLabelText('Category')).toBeValid()
+})
+
+test('switching to another window does not show an error', async () => {
+  fakeApi()
+  const user = renderApp('/posts/new')
+  const input = screen.getByLabelText('Title')
+  await user.type(input, 'Too short')
+  fireEvent.blur(input)
+  expect(input).toHaveFocus()
+  expect(input).toBeValid()
+})
+
 test('errors from the backend appear beside the field', async () => {
   const api = fakeApi()
   const user = renderApp('/posts/new')
@@ -110,6 +160,9 @@ test('errors from the backend appear beside the field', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Some fields need your attention')
   expect(screen.getByLabelText('Category')).toHaveAccessibleDescription('Not allowed')
   expect(screen.getByLabelText('Title')).toHaveValue(VALID.title)
+
+  await user.click(screen.getByLabelText('Title'))
+  expect(screen.getByLabelText('Category')).toHaveAccessibleDescription('Not allowed')
 })
 
 test('editing starts with the saved values and updates the article', async () => {

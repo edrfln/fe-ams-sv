@@ -15,14 +15,19 @@ export function countCharacters(text: string): number {
   return [...text.trim()].length
 }
 
+export function validateField(field: ArticleField, value: string): string | undefined {
+  const { min, max } = LIMITS[field]
+  const length = countCharacters(value)
+  if (length === 0) return 'This field is required'
+  if (length < min) return `Please enter at least ${min} characters`
+  if (length > max) return `Please enter no more than ${max} characters`
+}
+
 export function validate(values: Record<ArticleField, string>): FieldErrors {
   const errors: FieldErrors = {}
   for (const field of FIELDS) {
-    const { min, max } = LIMITS[field]
-    const length = countCharacters(values[field])
-    if (length === 0) errors[field] = 'This field is required'
-    else if (length < min) errors[field] = `Please enter at least ${min} characters`
-    else if (length > max) errors[field] = `Please enter no more than ${max} characters`
+    const error = validateField(field, values[field])
+    if (error) errors[field] = error
   }
   return errors
 }
