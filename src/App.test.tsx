@@ -143,6 +143,16 @@ test('preview shows only published articles, five per page', async () => {
   expect(screen.getByRole('heading', { name: /number 1 / })).toBeVisible()
 })
 
+test('a page number opens that page', async () => {
+  fakeApi(Array.from({ length: 25 }, (_, i) => makeArticle(i + 1)))
+  const user = renderApp('/posts')
+  await user.click(await screen.findByRole('button', { name: 'Page 3' }))
+  expect(await screen.findByText('21–25 of 25')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Page 3' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('button', { name: 'Page 1' })).not.toHaveAttribute('aria-current')
+  expect(await screen.findByRole('cell', { name: /^Article number 5 / })).toBeVisible()
+})
+
 test('a failed request can be retried', async () => {
   const api = fakeApi([makeArticle(1)])
   const working = api.fetchMock.getMockImplementation()!

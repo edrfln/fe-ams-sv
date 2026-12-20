@@ -77,7 +77,7 @@ export function PostsPage() {
           onRestore={(article) => move(article, 'draft', 'Restored to drafts')}
           onDelete={setDeleting}
         />
-        <div className="px-4 pb-4">
+        <div className="border-t border-neutral-200 px-4 pb-4">
           <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={setPage} />
         </div>
       </>

@@ -27,7 +27,9 @@ export function PreviewPage() {
         {data.articles.map((article) => (
           <ArticlePreview key={article.id} article={article} />
         ))}
-        <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={changePage} />
+        <div className="border-t border-neutral-200">
+          <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={changePage} />
+        </div>
       </>
     )
   }
