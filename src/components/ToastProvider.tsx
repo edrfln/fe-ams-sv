@@ -3,17 +3,18 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ToastContext, type ShowToast, type Toast } from './toast'
 
 const VISIBLE_MS = 5000
+const VISIBLE_WITH_ACTION_MS = 10000
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null)
 
-  const show = useCallback<ShowToast>((message, kind = 'success') => {
-    setToast((current) => ({ id: (current?.id ?? 0) + 1, message, kind }))
+  const show = useCallback<ShowToast>((message, kind = 'success', action) => {
+    setToast((current) => ({ id: (current?.id ?? 0) + 1, message, kind, action }))
   }, [])
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(null), VISIBLE_MS)
+    const timer = setTimeout(() => setToast(null), toast.action ? VISIBLE_WITH_ACTION_MS : VISIBLE_MS)
     return () => clearTimeout(timer)
   }, [toast])
 
@@ -23,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={show}>
       {children}
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 flex justify-center">
+      <div role="status" className="pointer-events-none fixed inset-x-4 top-4 z-20 flex sm:top-auto sm:bottom-4 justify-center">
         {toast && (
           <p
             key={toast.id}
@@ -33,6 +34,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             <Icon size={18} className="shrink-0" aria-hidden />
             {toast.message}
+            {toast.action && (
+              <button
+                type="button"
+                className="pointer-events-auto -my-1 ml-2 rounded-md px-2 py-1 font-semibold underline hover:bg-green-100"
+                onClick={() => {
+                  setToast(null)
+                  toast.action?.onClick()
+                }}
+              >
+                {toast.action.label}
+              </button>
+            )}
           </p>
         )}
       </div>

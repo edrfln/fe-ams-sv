@@ -42,6 +42,20 @@ test('the trash icon moves an article and keeps its content', async () => {
   expect(api.articles()).toEqual([{ ...article, status: 'thrash' }])
 })
 
+test.each(['publish', 'draft'] as const)('undo returns a trashed article to %s', async (status) => {
+  const article = makeArticle(1, status)
+  const api = fakeApi([article])
+  const user = renderApp(`/posts?tab=${status}`)
+  await user.click(await screen.findByRole('button', { name: /Move .* to trash/ }))
+  const undo = await screen.findByRole('button', { name: 'Undo' })
+  expect(api.articles()[0].status).toBe('thrash')
+
+  await user.click(screen.getByRole('link', { name: 'Preview' }))
+  await user.click(undo)
+  expect(await screen.findByText(/^Article is (published again|back in drafts)$/)).toBeVisible()
+  expect(api.articles()).toEqual([article])
+})
+
 test('a trashed article can be restored', async () => {
   const api = fakeApi([makeArticle(1, 'thrash')])
   const user = renderApp('/posts?tab=thrash')

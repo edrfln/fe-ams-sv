@@ -48,6 +48,7 @@ src/
 ## Design decisions
 
 - The trash icon changes the status to `thrash`. In the Trashed tab it deletes the article permanently, after a confirmation.
+- Moving an article to the trash can be undone from the notification, which returns it to its previous status.
 - A trashed article can be restored to Drafts, or edited and published again.
 - The form checks the same limits as the API, and also shows the API's own errors beside each field.
 - The selected tab and page are in the URL, so refreshing or sharing a link keeps them.

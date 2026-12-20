@@ -16,6 +16,12 @@ import { StatusTabs } from '../features/articles/StatusTabs'
 
 const PAGE_SIZE = 10
 
+const UNDONE: Record<Status, string> = {
+  publish: 'Article is published again',
+  draft: 'Article is back in drafts',
+  thrash: 'Article is back in the trash',
+}
+
 export function PostsPage() {
   const [params] = useSearchParams()
   const tab = STATUSES.find(({ value }) => value === params.get('tab')) ?? STATUSES[0]
@@ -28,14 +34,15 @@ export function PostsPage() {
 
   useLastPageFallback(page, PAGE_SIZE, data?.total, setPage)
 
-  function move(article: Article, status: Status, message: string) {
-    changeStatus.mutate(
-      { id: article.id, status },
-      {
-        onSuccess: () => showToast(message),
-        onError: (failure) => showToast(errorMessage(failure), 'error'),
-      },
-    )
+  async function move(article: Article, status: Status, message: string, undoable = false) {
+    try {
+      await changeStatus.mutateAsync({ id: article.id, status })
+    } catch (failure) {
+      showToast(errorMessage(failure), 'error')
+      return
+    }
+    const undo = { label: 'Undo', onClick: () => move(article, article.status, UNDONE[article.status]) }
+    showToast(message, 'success', undoable ? undo : undefined)
   }
 
   function confirmDelete(article: Article) {
@@ -73,7 +80,7 @@ export function PostsPage() {
           articles={data.articles}
           trashed={tab.value === 'thrash'}
           busyId={changeStatus.isPending ? changeStatus.variables.id : undefined}
-          onTrash={(article) => move(article, 'thrash', 'Moved to trash')}
+          onTrash={(article) => move(article, 'thrash', 'Moved to trash', true)}
           onRestore={(article) => move(article, 'draft', 'Restored to drafts')}
           onDelete={setDeleting}
         />
