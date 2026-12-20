@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+@theme {
+  --color-navy: #0b132b;
+  --color-brand: #1c2541;
+  --color-steel: #3a506b;
+  --color-aqua: #5bc0be;
+}
+
 :root {
   color-scheme: light;
 }
@@ -9,5 +16,9 @@ body {
 }
 
 :focus-visible {
-  @apply outline-2 outline-offset-2 outline-blue-700;
+  @apply outline-2 outline-offset-2 outline-steel;
+}
+
+header :focus-visible {
+  @apply outline-white;
 }

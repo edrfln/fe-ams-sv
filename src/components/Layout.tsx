@@ -19,12 +19,12 @@ export function Layout() {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
-      <header className="border-b border-neutral-200 bg-neutral-50 p-4 md:border-r md:border-b-0">
+      <header className="bg-navy p-4 text-white">
         <div className="flex items-center justify-between md:mb-4 md:px-3">
           <span className="text-lg font-semibold">Articles</span>
           <button
             type="button"
-            className="rounded-lg p-2 hover:bg-neutral-200 md:hidden"
+            className="rounded-lg p-2 hover:bg-brand md:hidden"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             aria-controls="main-menu"
@@ -44,10 +44,10 @@ export function Layout() {
                     aria-current={current ? 'page' : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
-                      current ? 'bg-blue-100 font-medium text-blue-800' : 'text-neutral-700 hover:bg-neutral-200'
+                      current ? 'bg-steel font-medium text-white' : 'text-slate-300 hover:bg-brand hover:text-white'
                     }`}
                   >
-                    <Icon size={18} aria-hidden />
+                    <Icon size={18} className={current ? 'text-aqua' : undefined} aria-hidden />
                     {label}
                   </Link>
                 </li>
